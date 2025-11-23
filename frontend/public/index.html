@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Cyber Lab — Private Compliance Check (Zama FHEVM)</title>
+
+    <style>
+      /* --- Neo-Lab Dashboard (unique) --- */
+      :root {
+        --bg-1: #0b0f14;
+        --bg-2: #07101a;
+        --panel: #0f1720;
+        --glass: rgba(255, 255, 255, 0.03);
+        --neon-a: #7cf7ff;
+        --neon-b: #b08cff;
+        --accent: linear-gradient(90deg, var(--neon-a), var(--neon-b));
+        --muted: #9aa4b2;
+        --ok: #29d07a;
+        --nok: #ff6b6b;
+        --radius: 14px;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        font-family:
+          Inter,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          "Helvetica Neue",
+          Arial;
+      }
+      body {
+        background:
+          radial-gradient(1200px 600px at 10% 10%, rgba(124, 247, 255, 0.03), transparent 8%),
+          radial-gradient(900px 400px at 90% 90%, rgba(176, 140, 255, 0.03), transparent 8%),
+          linear-gradient(180deg, var(--bg-1), var(--bg-2));
+        color: #e6eef6;
+        -webkit-font-smoothing: antialiased;
+        display: flex;
+        height: 100vh;
+        align-items: stretch;
+        padding: 28px;
+        gap: 20px;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        width: 260px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+        border: 1px solid rgba(255, 255, 255, 0.04);
+        border-radius: 16px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .logo-circle {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: var(--accent);
+        box-shadow: 0 6px 18px rgba(124, 247, 255, 0.06);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        color: #021;
+        transform: rotate(-8deg);
+      }
+      .title {
+        font-weight: 700;
+        font-size: 16px;
+        line-height: 1;
+      }
+      .subtitle {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      nav {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .nav-btn {
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        padding: 10px 12px;
+        border-radius: 10px;
+        text-align: left;
+        cursor: pointer;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: all 0.18s;
+      }
+      .nav-btn.active {
+        color: white;
+        border: 1px solid rgba(124, 247, 255, 0.25);
+        box-shadow: 0 6px 20px rgba(124, 247, 255, 0.04);
+        background: linear-gradient(90deg, rgba(124, 247, 255, 0.04), rgba(176, 140, 255, 0.02));
+      }
+
+      .netinfo {
+        margin-top: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .badge {
+        padding: 8px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.02);
+        color: var(--muted);
+      }
+
+      /* Main panel */
+      .panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        overflow: auto;
+      }
+
+      .controls {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 420px;
+        gap: 18px;
+        align-items: start;
+      }
+
+      /* Modules */
+      .card {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.02));
+        border-radius: 12px;
+        padding: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        min-height: 120px;
+        box-shadow: 0 10px 30px rgba(2, 6, 23, 0.6);
+      }
+
+      .h {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+      .h .label {
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        color: #e8f9ff;
+      }
+      .h .sub {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .field {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 8px;
+      }
+      .input {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(255, 255, 255, 0.01));
+        border: 1px solid rgba(255, 255, 255, 0.02);
+        padding: 10px 12px;
+        border-radius: 8px;
+        color: #dfe9f3;
+        outline: none;
+        min-width: 160px;
+      }
+
+      .btn-cta {
+        background: linear-gradient(90deg, var(--neon-a), var(--neon-b));
+        color: #021;
+        border: none;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: 0 12px 30px rgba(124, 247, 255, 0.06);
+      }
+
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      /* Terminal style log */
+      .terminal {
+        background: #02101a;
+        border-radius: 10px;
+        padding: 12px;
+        border: 1px solid rgba(124, 247, 255, 0.04);
+        font-family: var(--mono);
+        color: #bfefff;
+        font-size: 13px;
+        min-height: 220px;
+        overflow: auto;
+        box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6);
+      }
+      .log-line {
+        padding: 2px 0;
+      }
+      .log-time {
+        color: #7dd3fc;
+        margin-right: 8px;
+        font-size: 12px;
+        opacity: 0.9;
+      }
+      .log-info {
+        color: #d6f7ff;
+      }
+      .log-warn {
+        color: #ffd280;
+      }
+      .log-error {
+        color: #ffb3b3;
+      }
+
+      /* Result chip */
+      .result-chip {
+        padding: 12px;
+        border-radius: 10px;
+        text-align: center;
+        font-weight: 800;
+        font-size: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.02));
+      }
+      .result-chip.ok {
+        color: var(--ok);
+        border-color: rgba(41, 208, 122, 0.12);
+        box-shadow: 0 8px 30px rgba(41, 208, 122, 0.04);
+      }
+      .result-chip.nok {
+        color: var(--nok);
+        border-color: rgba(255, 107, 107, 0.12);
+        box-shadow: 0 8px 30px rgba(255, 107, 107, 0.04);
+      }
+
+      /* small prints and links */
+      .tiny {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      a.small {
+        color: var(--neon-a);
+        text-decoration: none;
+        font-weight: 700;
+      }
+
+      /* responsive */
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          display: none;
+        }
+        body {
+          padding: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside class="sidebar" role="navigation" aria-label="Main navigation">
+      <div class="brand">
+        <div class="logo-circle">CL</div>
+        <div>
+          <div class="title">Cyber Lab</div>
+          <div class="subtitle">Private Compliance • FHE</div>
+        </div>
+      </div>
+
+      <nav>
+        <button class="nav-btn active" data-view="factory" id="navFactory">Factory — Check</button>
+        <button class="nav-btn" data-view="admin" id="navAdmin">Admin — Threshold</button>
+      </nav>
+
+      <div class="netinfo">
+        <div class="tiny">Network</div>
+        <div class="badge" id="netBadge">—</div>
+
+        <div style="height: 8px"></div>
+
+        <div class="tiny">Contract</div>
+        <div class="badge" id="ctrBadge">—</div>
+
+        <div style="height: 8px"></div>
+
+        <div class="tiny">Wallet</div>
+        <div class="badge" id="addrBadge">—</div>
+      </div>
+    </aside>
+
+    <main class="panel">
+      <div class="controls">
+        <div>
+          <div style="font-weight: 800">Private Compliance • Demo</div>
+          <div class="muted" id="tagline">Encrypt → Onchain verify → Private decrypt</div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <button id="connectBtn" class="btn-cta">Connect Wallet</button>
+          <div class="tiny" style="margin-left: 8px">Chain: Sepolia</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <section id="mainSlots" class="card" aria-live="polite">
+          <!-- dynamic content inserted here -->
+          <!-- Factory view (default) -->
+          <div id="viewFactory">
+            <div class="h">
+              <div>
+                <div class="label">Factory — Submit Measurement</div>
+                <div class="sub">Step 1 — encrypt locally (relayer SDK)</div>
+              </div>
+              <div class="tiny">Contract: <span id="contractShort">—</span></div>
+            </div>
+
+            <label class="tiny">Measurement (integer)</label>
+            <div class="field">
+              <input id="metricInput" class="input" type="number" min="0" placeholder="e.g. 125" />
+              <button id="encryptBtn" class="btn-cta">Encrypt</button>
+              <div style="flex: 1"></div>
+            </div>
+
+            <div style="height: 12px"></div>
+
+            <div style="display: flex; gap: 8px; align-items: center">
+              <button id="sendTxBtn" class="btn-cta" style="background: linear-gradient(90deg, #ffd36b, #ff7ab6)">
+                Send verifyCompliance()
+              </button>
+              <div class="tiny">Tx status & handle appear in the terminal</div>
+            </div>
+
+            <div style="height: 14px"></div>
+
+            <div class="h" style="margin-top: 8px">
+              <div class="label">Step 3 — Private Decrypt</div>
+              <div class="sub tiny">EIP-712 user decrypt (only displays result to signer)</div>
+            </div>
+
+            <div class="field">
+              <button id="userDecryptBtn" class="btn-cta">User Decrypt (EIP-712)</button>
+
+              <div style="flex: 1"></div>
+            </div>
+
+            <div style="height: 12px"></div>
+
+            <div class="h" style="margin-top: 8px">
+              <div class="label tiny">Result</div>
+              <div id="resultChip" class="result-chip">—</div>
+            </div>
+          </div>
+
+          <!-- Admin view -->
+          <div id="viewAdmin" style="display: none">
+            <div class="h">
+              <div>
+                <div class="label">Admin — Set Encrypted Threshold</div>
+                <div class="sub">Owner securely uploads encrypted threshold</div>
+              </div>
+              <div class="tiny">Requires contract owner permissions</div>
+            </div>
+
+            <label class="tiny">Threshold value (integer)</label>
+            <div class="field">
+              <input id="thresholdInput" class="input" type="number" min="0" placeholder="e.g. 100" />
+              <button id="encryptThresholdBtn" class="btn-cta">Encrypt threshold</button>
+            </div>
+
+            <div style="height: 12px"></div>
+
+            <div class="field">
+              <button
+                id="sendThresholdBtn"
+                class="btn-cta"
+                style="background: linear-gradient(90deg, #ffd36b, #ff7ab6)"
+              >
+                Send setEncryptedThreshold()
+              </button>
+              <div class="muted">Encrypted handle will be sent to contract</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right column: status + details -->
+        <aside class="card">
+          <div class="h">
+            <div>
+              <div class="label">Session</div>
+              <div class="sub">Realtime information & quick actions</div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div class="tiny">Encrypted handle</div>
+            <div id="handleBox" class="muted" style="font-family: var(--mono); word-break: break-all; min-height: 36px">
+              —
+            </div>
+
+            <div class="tiny">Proof (short)</div>
+            <div id="proofBox" class="muted" style="font-family: var(--mono); word-break: break-all; min-height: 36px">
+              —
+            </div>
+
+            <div style="height: 8px"></div>
+
+            <div style="display: flex; gap: 8px">
+              <button
+                id="clearBtn"
+                class="btn-cta"
+                style="background: transparent; color: var(--neon-a); border: 1px solid rgba(124, 247, 255, 0.06)"
+              >
+                Clear
+              </button>
+              <button
+                id="copyBtn"
+                class="btn-cta"
+                style="background: transparent; color: var(--neon-b); border: 1px solid rgba(176, 140, 255, 0.06)"
+              >
+                Copy handle
+              </button>
+            </div>
+
+            <div style="height: 12px"></div>
+
+            <div class="tiny">Quick actions</div>
+            <div style="display: flex; gap: 8px; margin-top: 6px">
+              <button
+                id="showOnChainBtn"
+                class="btn-cta"
+                style="background: linear-gradient(90deg, #9be7ff, #b9a1ff); font-weight: 700"
+              >
+                Open Tx (Etherscan)
+              </button>
+            </div>
+
+            <div style="height: 10px"></div>
+
+            <div class="tiny">Notes</div>
+            <div class="muted tiny">
+              • Capture terminal + browser console during recording.<br />• Use EIP-712 user decrypt to reveal result
+              only to the signer.
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div style="height: 8px"></div>
+      <div class="tiny" style="text-align: center; color: var(--muted)">
+        Built with Zama FHEVM • Demo • Contract: 0x614083a5fBe39903015b2F1579E915473959D46d
+      </div>
+    </main>
+
+    <script type="module">
+      import { BrowserProvider, Contract, getAddress } from "https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm";
+      import {
+        initSDK,
+        createInstance,
+        SepoliaConfig,
+        generateKeypair,
+      } from "https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.js";
+
+      // CONFIG
+      const CONFIG = {
+        CONTRACT_ADDRESS: "0x614083a5fBe39903015b2F1579E915473959D46d".trim(),
+        RELAYER_URL: "https://relayer.testnet.zama.cloud",
+        CHAIN_ID_HEX: "0xaa36a7",
+        NETWORK_NAME: "Sepolia",
+      };
+
+      // minimal ABI (functions used)
+      const ABI = [
+        {
+          inputs: [
+            { internalType: "externalEuint32", name: "inputEncryptedThreshold", type: "bytes32" },
+            { internalType: "bytes", name: "proof", type: "bytes" },
+          ],
+          name: "setEncryptedThreshold",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        {
+          inputs: [
+            { internalType: "externalEuint32", name: "encryptedMeasurement", type: "bytes32" },
+            { internalType: "bytes", name: "proof", type: "bytes" },
+          ],
+          name: "verifyCompliance",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "isThresholdSet",
+          outputs: [{ internalType: "bool", name: "", type: "bool" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "admin",
+          outputs: [{ internalType: "address", name: "", type: "address" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [],
+          name: "getComplianceResult",
+          outputs: [{ internalType: "ebool", name: "", type: "uint256" }],
+          stateMutability: "view",
+          type: "function",
+        },
+        {
+          inputs: [{ internalType: "address", name: "factory", type: "address" }],
+          name: "publishResult",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+      ];
+
+      // UI refs
+      const navFactory = document.getElementById("navFactory");
+      const navAdmin = document.getElementById("navAdmin");
+      const viewFactory = document.getElementById("viewFactory");
+      const viewAdmin = document.getElementById("viewAdmin");
+      const terminal = document.getElementById("terminal");
+      const miniTerminal = document.getElementById("miniTerminal");
+
+      const netBadge = document.getElementById("netBadge");
+      const ctrBadge = document.getElementById("ctrBadge");
+      const addrBadge = document.getElementById("addrBadge");
+      const contractShort = document.getElementById("contractShort");
+
+      const connectBtn = document.getElementById("connectBtn");
+      const encryptBtn = document.getElementById("encryptBtn");
+      const sendTxBtn = document.getElementById("sendTxBtn");
+      const userDecryptBtn = document.getElementById("userDecryptBtn");
+
+      const encryptThresholdBtn = document.getElementById("encryptThresholdBtn");
+      const sendThresholdBtn = document.getElementById("sendThresholdBtn");
+
+      const metricInput = document.getElementById("metricInput");
+      const thresholdInput = document.getElementById("thresholdInput");
+
+      const handleBox = document.getElementById("handleBox");
+      const proofBox = document.getElementById("proofBox");
+      const resultChip = document.getElementById("resultChip");
+
+      const miniTerm = document.getElementById("miniTerminal");
+
+      const clearBtn = document.getElementById("clearBtn");
+      const copyBtn = document.getElementById("copyBtn");
+      const showOnChainBtn = document.getElementById("showOnChainBtn");
+
+      // state
+      let provider, signer, address, contract, relayer;
+      let encryptedHandle = null,
+        inputProof = null;
+      let encryptedThreshold = null,
+        thresholdProof = null;
+      let lastTxHash = null;
+
+      // helpers
+      function short(a) {
+        if (!a) return "—";
+        return a.slice(0, 6) + "…" + a.slice(-4);
+      }
+      function now() {
+        return new Date().toISOString().slice(11, 23);
+      }
+
+      function logLine(msg, level = "info") {
+        console.log(`[${level.toUpperCase()}] ${msg}`);
+      }
+
+      function setContractUI() {
+        netBadge.textContent = CONFIG.NETWORK_NAME;
+        ctrBadge.textContent = short(CONFIG.CONTRACT_ADDRESS);
+        contractShort.textContent = short(CONFIG.CONTRACT_ADDRESS);
+      }
+      setContractUI();
+
+      // navigation
+      function setActive(view) {
+        navFactory.classList.remove("active");
+        navAdmin.classList.remove("active");
+        viewFactory.style.display = "none";
+        viewAdmin.style.display = "none";
+        if (view === "factory") {
+          navFactory.classList.add("active");
+          viewFactory.style.display = "block";
+        }
+        if (view === "admin") {
+          navAdmin.classList.add("active");
+          viewAdmin.style.display = "block";
+        }
+      }
+      navFactory.onclick = () => setActive("factory");
+      navAdmin.onclick = () => setActive("admin");
+
+      // connect wallet + init relayer
+      connectBtn.onclick = async () => {
+        try {
+          // If already connected, disconnect
+          if (signer) {
+            provider = null;
+            signer = null;
+            address = null;
+            contract = null;
+            relayer = null;
+            addrBadge.textContent = "—";
+            connectBtn.textContent = "Connect Wallet";
+            logLine("Wallet disconnected");
+            return;
+          }
+
+          // Connect wallet
+          if (!window.ethereum) throw new Error("MetaMask not available. Serve page via http(s) and enable extension.");
+          provider = new BrowserProvider(window.ethereum);
+          await provider.send("eth_requestAccounts", []);
+          const net = await provider.getNetwork();
+          if (net.chainId !== 11155111n) {
+            try {
+              await provider.send("wallet_switchEthereumChain", [{ chainId: CONFIG.CHAIN_ID_HEX }]);
+            } catch (e) {
+              logLine("Wallet chain switch aborted", "warn");
+            }
+          }
+          signer = await provider.getSigner();
+          address = await signer.getAddress();
+          addrBadge.textContent = short(address);
+          connectBtn.textContent = "Disconnect";
+          logLine("Wallet connected: " + address);
+          // contract instance
+          contract = new Contract(getAddress(CONFIG.CONTRACT_ADDRESS), ABI, signer);
+          await initRelayerInstance();
+        } catch (e) {
+          logLine("Connect error: " + (e.message || e), "error");
+          alert(e.message || String(e));
+        }
+      };
+
+      async function initRelayerInstance() {
+        try {
+          if (relayer) return relayer;
+          logLine("Initializing Relayer SDK (WASM + threads) …");
+          await initSDK();
+          relayer = await createInstance({
+            ...SepoliaConfig,
+            relayerUrl: CONFIG.RELAYER_URL,
+            network: window.ethereum,
+            debug: true,
+          });
+          logLine("Relayer ready");
+          return relayer;
+        } catch (e) {
+          logLine("Relayer init error: " + (e.message || e), "error");
+          throw e;
+        }
+      }
+
+      // ENCRYPT metric (factory)
+      encryptBtn.onclick = async () => {
+        try {
+          if (!signer) await connectBtn.click();
+          const v = BigInt(metricInput.value || "0");
+          logLine("Encrypt: preparing input (value=" + String(v) + ")");
+          const r = await initRelayerInstance();
+          const enc = r.createEncryptedInput(getAddress(CONFIG.CONTRACT_ADDRESS), getAddress(address));
+          // prefer add32 for this contract's euint32 usage
+          if (enc.add32) enc.add32(v);
+          else if (enc.addUint32) enc.addUint32(v);
+          else enc.add32(v); // best-effort
+          const res = await enc.encrypt();
+          // handles may be Uint8Array or hex string
+          encryptedHandle = typeof res.handles[0] === "string" ? res.handles[0] : toHex(res.handles[0]);
+          inputProof =
+            typeof res.inputProof === "string"
+              ? res.inputProof.startsWith("0x")
+                ? res.inputProof
+                : "0x" + res.inputProof
+              : toHex(res.inputProof);
+          handleBox.textContent = encryptedHandle || "—";
+          proofBox.textContent = inputProof ? inputProof.slice(0, 80) + "…" : "—";
+          logLine("Encrypted handle ready: " + encryptedHandle);
+          logLine("Input proof prepared (short): " + (inputProof ? inputProof.slice(0, 80) + "…" : "—"));
+        } catch (e) {
+          logLine("Encrypt error: " + (e.message || e), "error");
+        }
+      };
+
+      // SEND verifyCompliance
+      sendTxBtn.onclick = async () => {
+        try {
+          if (!contract) await connectBtn.click();
+          if (!encryptedHandle || !inputProof) throw new Error("Encrypt first");
+
+          logLine("Checking if threshold is set...");
+          const isSet = await contract.isThresholdSet();
+          if (!isSet) {
+            logLine("⚠️ THRESHOLD NOT SET! Go to Admin tab first", "warn");
+            return;
+          }
+          logLine("Threshold is set ✓");
+
+          logLine("Sending transaction verifyCompliance(...)");
+          const tx = await contract.verifyCompliance(encryptedHandle, inputProof);
+          lastTxHash = tx.hash;
+          logLine("TX submitted: " + tx.hash);
+          showOnChainBtn.onclick = () => {
+            window.open(`https://sepolia.etherscan.io/tx/${tx.hash}`, "_blank");
+          };
+          const rcpt = await tx.wait();
+          logLine("TX mined in block " + rcpt.blockNumber);
+          // optional: contract might emit events with handles — try to parse logs if ABI present
+          resultChip.textContent = "Awaiting decryption";
+        } catch (e) {
+          logLine("Send TX error: " + (e.reason || e.message || String(e)), "error");
+        }
+      };
+
+      // USER DECRYPT (EIP-712) -> private to signer
+      userDecryptBtn.onclick = async () => {
+        try {
+          if (!contract) throw new Error("Connect wallet first");
+          logLine("Getting result handle from contract...");
+
+          const resultHandle = await contract.getComplianceResult();
+          logLine("Got result handle: " + resultHandle);
+
+          // ✅ КОНВЕРТУЄМО bigint в hex string
+          const resultHandleHex = "0x" + resultHandle.toString(16).padStart(64, "0");
+          console.log("Converted to hex:", resultHandleHex);
+
+          logLine("Generating keypair and EIP-712...");
+          const r = await initRelayerInstance();
+          const kp = generateKeypair();
+
+          const startTs = Math.floor(Date.now() / 1000).toString();
+          const days = "7";
+
+          const cleanContract = CONFIG.CONTRACT_ADDRESS.trim();
+
+          const eip = r.createEIP712(kp.publicKey, [cleanContract], startTs, days);
+
+          const sig = await signer.signTypedData(
+            eip.domain,
+            { UserDecryptRequestVerification: eip.types.UserDecryptRequestVerification },
+            eip.message,
+          );
+
+          logLine("EIP-712 signed, requesting decryption...");
+
+          // ✅ Використовуємо hex string, а не bigint
+          const pairs = [{ handle: resultHandleHex, contractAddress: cleanContract }];
+          console.log("Pairs for decrypt:", pairs);
+
+          const out = await r.userDecrypt(
+            pairs,
+            kp.privateKey,
+            kp.publicKey,
+            sig.replace("0x", ""),
+            [cleanContract],
+            address,
+            startTs,
+            days,
+          );
+
+          console.log("Decrypted output:", out);
+
+          // ✅ Шукаємо по hex ключу
+          const val =
+            out[resultHandleHex] ??
+            out[Object.keys(out).find((k) => k.toLowerCase() === resultHandleHex.toLowerCase())];
+
+          logLine("Decrypted value: " + String(val));
+
+          const ok = val === true || val === "true" || val === 1 || val === "1";
+          resultChip.classList.remove("ok", "nok");
+          if (ok) {
+            resultChip.textContent = "✅ OK";
+            resultChip.classList.add("ok");
+          } else {
+            resultChip.textContent = "❌ NOK";
+            resultChip.classList.add("nok");
+          }
+        } catch (e) {
+          console.error("Full error:", e);
+          logLine("User decrypt error: " + (e.reason || e.message || String(e)), "error");
+        }
+      };
+
+      // ADMIN encrypt threshold
+      encryptThresholdBtn.onclick = async () => {
+        try {
+          if (!signer) await connectBtn.click();
+          const v = BigInt(thresholdInput.value || "0");
+          logLine("Admin encrypt threshold: " + String(v));
+          const r = await initRelayerInstance();
+          const enc = r.createEncryptedInput(getAddress(CONFIG.CONTRACT_ADDRESS), getAddress(address));
+          if (enc.add32) enc.add32(v);
+          else enc.add32(v);
+          const res = await enc.encrypt();
+          encryptedThreshold = typeof res.handles[0] === "string" ? res.handles[0] : toHex(res.handles[0]);
+          thresholdProof =
+            typeof res.inputProof === "string"
+              ? res.inputProof.startsWith("0x")
+                ? res.inputProof
+                : "0x" + res.inputProof
+              : toHex(res.inputProof);
+          logLine("Encrypted threshold handle ready: " + encryptedThreshold);
+          handleBox.textContent = encryptedThreshold;
+          proofBox.textContent = thresholdProof ? thresholdProof.slice(0, 80) + "…" : "—";
+        } catch (e) {
+          logLine("Encrypt threshold error: " + (e.message || e), "error");
+        }
+      };
+
+      // ADMIN send threshold
+      sendThresholdBtn.onclick = async () => {
+        try {
+          if (!encryptedThreshold || !thresholdProof) throw new Error("Encrypt threshold first");
+          if (!contract) await connectBtn.click();
+          logLine("Sending setEncryptedThreshold() tx ...");
+          const tx = await contract.setEncryptedThreshold(encryptedThreshold, thresholdProof);
+          logLine("Admin TX submitted: " + tx.hash);
+          const rcpt = await tx.wait();
+          logLine("Admin TX mined: block " + rcpt.blockNumber);
+        } catch (e) {
+          logLine("Send threshold error: " + (e.reason || e.message || String(e)), "error");
+        }
+      };
+
+      // utility: convert Uint8Array to hex
+      function toHex(u8) {
+        if (typeof u8 === "string") return u8;
+        return (
+          "0x" +
+          Array.from(u8)
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("")
+        );
+      }
+
+      // quick actions
+      clearBtn.onclick = () => {
+        encryptedHandle = null;
+        inputProof = null;
+        encryptedThreshold = null;
+        thresholdProof = null;
+        handleBox.textContent = "—";
+        proofBox.textContent = "—";
+        resultChip.textContent = "—";
+        resultChip.classList.remove("ok", "nok");
+        logLine("Session cleared (handles/proofs removed)");
+      };
+      copyBtn.onclick = () => {
+        if (!encryptedHandle) return alert("No handle to copy");
+        navigator.clipboard.writeText(encryptedHandle).then(() => {
+          logLine("Handle copied to clipboard");
+        });
+      };
+      showOnChainBtn.onclick = () => {
+        if (lastTxHash) window.open("https://sepolia.etherscan.io/tx/" + lastTxHash, "_blank");
+        else alert("No tx recorded");
+      };
+
+      // initialize small UI state
+      setActive("factory");
+
+      // auto-attempt to detect provider and update UI
+      if (window.ethereum) {
+        netBadge.textContent = CONFIG.NETWORK_NAME;
+        ctrBadge.textContent = short(CONFIG.CONTRACT_ADDRESS);
+      } else {
+        netBadge.textContent = "No provider";
+        logLine("Warning: window.ethereum not found. Serve via http(s) and enable MetaMask extension.", "warn");
+      }
+    </script>
+  </body>
+</html>
